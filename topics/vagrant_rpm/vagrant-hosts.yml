@@ -39,3 +39,9 @@
   box: hogenttin/almalinux-10
   ip: 192.168.76.4
   intnet: true
+
+- name: dbx
+  box: bento/almalinux-10
+  memory: 1536
+  ip: 192.168.76.33
+  intnet: true
