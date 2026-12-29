@@ -3,10 +3,9 @@
 # Nice DB: the script offers options to populate and ask questions to a table 
 # on the installed DB server/daemon.
 #
-# Author: ...
+# Author: Robin Claus
 
 # Stop het script bij een onbestaande variabele
-
 
 ### Algemene variabelen worden eerst gedefinieerd
 readonly db_IP=
@@ -32,18 +31,33 @@ check_package() {
   # Deterimine the package manager and set $packtool to the appropriate
   # installation command
   local packtool=""
-  which apt &> /dev/null && packtool=apt
-  which dnf &> /dev/null && packtool=dnf
-  if [ "${packtool}" == "" ] ; then
+  if command -v apt &>/dev/null; then
+    packtool="apt"
+  elif command -v dnf &>/dev/null; then
+    packtool="dnf"
+  else
     echo "No package manager found, exiting" >&2
     exit 1
   fi
 
   # Installeer alle pakketten die als argument aan deze functie zijn meegegeven,
   # met het hierboven bepaalde installatiecommando. Onderdruk alle output.
-  while [ "$#" -gt 0 ]; do
-    sudo "${packtool}" -y install "${1}" &> /dev/null
-    shift
+  local pkg
+  for pkg in "$@"; do
+    if command -v "${pkg}" &>/dev/null; then
+      continue
+    fi
+
+    if [ "${packtool}" = "apt" ]; then
+      if ! dpkg -s "${pkg}" &>/dev/null; then
+        sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq &>/dev/null
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${pkg}" &>/dev/null
+      fi
+    elif [ "${packtool}" = "dnf" ]; then
+      if ! rpm -q "${pkg}" &>/dev/null; then
+        sudo dnf -y install "${pkg}" &>/dev/null
+      fi
+    fi
   done
 }
 
@@ -66,10 +80,21 @@ function add_sql_entry {
 # Hint: cowsay
 function fancy_lookup {
   local Name="${1}"
+  local found_name
 
   # De SQL string levert je wat je zoekt, maar gebruik het resultaat om je functie uit te werken.
-  mysql --skip-ssl --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}" \
-    --execute="SELECT name FROM ${db_table} WHERE name LIKE '${Name}';" 
+  found_name=$(mysql --skip-ssl --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}" \
+    --execute="SELECT name FROM ${db_table} WHERE LOWER(name) = LOWER('${Name}') LIMIT 1;") 
+
+  if [ -n "${found_name}" ]; then
+    echo ""
+    echo "Vandaag is het $(date +%F)."
+    cowsay -f kitty "${found_name}"
+  else
+    echo ""
+    echo "Vandaag is het $(date +%F)."
+    
+  fi
 }
 
 # De short lookup geeft enkel de naam weer in 'digital figlet' letters.
@@ -77,9 +102,15 @@ function fancy_lookup {
 # Hint: man figlet
 function short_lookup {
   local Name="${1}"
+  local found_name
 
-  mysql --skip-ssl --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}" \
-    --execute="SELECT name FROM ${db_table} WHERE name LIKE '${Name}';" 
+  found_name=$(mysql --skip-ssl --batch --skip-column-names \ 
+    --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}" \
+    --execute="SELECT name FROM ${db_table} WHERE LOWER(name) = LOWER('${Name}') LIMIT 1;") 
+
+    if [ -n "${found_name}" ]; then
+      figlet -f digital "${found_name}"
+    fi
 }
 
 # Gebruik de bovengaande functie om N aantal records toe te voegen aan het 
@@ -122,8 +153,8 @@ function ... {
 check_package ... 
 
 # Ga na of er argumenten zijn of niet; zoniet onderbreek je het script.
-if 
-
+if [ "$#" -lt 1 ]; then
+  echo "Script wordt gestopt - er wordt minstens één parameter verwacht."
   exit 1
 fi
 
