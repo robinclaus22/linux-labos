@@ -112,14 +112,6 @@ _EOF_
 # Provision server
 #------------------------------------------------------------------------------
 
-if [ -f /vagrant/provisioning/common.sh ]; then
-  source /vagrant/provisioning/common.sh
-elif ! declare -f log &>/dev/null; then
-  log() {
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
-  }
-fi
-
 log "=== Installing DB server on ${HOSTNAME} ==="
 
 log "SElinux from Enforce to Permissive"
