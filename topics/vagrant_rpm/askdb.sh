@@ -92,7 +92,7 @@ function fancy_lookup {
   if [ -n "${found_name}" ]; then
     echo ""
     echo "Vandaag is het $(date +%F)."
-    cowsay -f kitty "${found_name}"
+    cowsay -f hellokitty "${found_name}"
   else
     echo ""
     echo "Vandaag is het $(date +%F)."
