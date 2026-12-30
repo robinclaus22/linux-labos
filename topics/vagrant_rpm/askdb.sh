@@ -72,6 +72,8 @@ function add_sql_entry {
     --execute="INSERT INTO ${db_table} (name) VALUES ('${formatted_name}');"
 
   echo "Added ${formatted_name}"
+  echo "Vandaag is het $(date +%F)."
+  cowsay -f hellokitty ${formatted_name}
 }
 
 # Zoek een naam in de DB table - geef enkel het resultaat weer.
