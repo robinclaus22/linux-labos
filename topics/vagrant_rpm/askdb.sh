@@ -11,8 +11,6 @@ set -euo pipefail
 
 ### Algemene variabelen worden eerst gedefinieerd
 readonly db_ip=192.168.76.33
-# Database root password
-readonly db_root_password='...'
 # Database normal user & pass
 readonly db_user=exam_user
 readonly db_password='...'
