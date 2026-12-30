@@ -65,11 +65,14 @@ check_package() {
 # De functie neemt een naam als input ($1), en voegt deze toe aan de SQL tabel.
 # De naam wordt steeds omgezet in lower-case, en dan 'capitalized', gezien het een voornaam is.
 function add_sql_entry {
+  local raw_name="${1}"
+  local lower_name="${raw_name,,}"
+  local formatted_name="${lower_name^}"
 
   mysql --skip-ssl --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}"\
-    --execute="INSERT INTO ${db_table} (name) VALUES ('...');"
+    --execute="INSERT INTO ${db_table} (name) VALUES ('${formatted_name}');"
 
-  echo "Added ..."
+  echo "Added ${formatted_name}"
 }
 
 # Zoek een naam in de DB table - geef enkel het resultaat weer.
@@ -93,7 +96,7 @@ function fancy_lookup {
   else
     echo ""
     echo "Vandaag is het $(date +%F)."
-    
+    echo "Not Found" | cowsay -f vader
   fi
 }
 
@@ -120,30 +123,40 @@ function short_lookup {
 function generate_entries {
   local Number="${1}"
   local tempfile
+
   tempfile=$(mktemp)
+  shuf -n "${number}" "${namesfile}" > "${tempfile}"
 
   ... maak een subset in een tijdelijk bestand  > "${tempfile}"
 
   local Name=""
-  while read -r Name ; do
-
-	...
-
+  while IFS= read -r Name ; do
+    if [ -n "${Name}" ]; then
+      add_sql_entry "${Name}"
+    fi
   done < "${tempfile}"
   
-  rm "${tempfile}"
-
+  rm -f "${tempfile}"
 }
 
 # Deze functie neemt als input een (hoofd)letter;
 # de namenlijst is opnieuw een globale variabele.
 # Alle namen beginnend met de letter worden (short) opgezocht
-function ... {
+function range_lookup() {
+  local letter="${1}"
+  local upper_letter="${letter^^}"
+  local name
 
-  ... Hergebruik wat je schreef voor de functie "generate_entries"
-
+  while IFS= read -r name; do
+    if [ -z "${name}" ]; then
+      continue
+    fi
+    if [ "${name^^}" == "${upper_letter}"* ]; then
+      echo "Looking up ${name}"
+      short_lookup "${name}"
+    fi
+  done < "${namesfile}"
 }
-
 
 #------------------------------------------------------------------------------
 # # Main - Voer de opeenvolgende taken uit
@@ -158,15 +171,48 @@ if [ "$#" -lt 1 ]; then
   exit 1
 fi
 
+if [ ! -f "${namesfile}" ]; then
+  wget -q -0 "${namesfile}" "http://157.193.215.171/voornamen.list"
+fi
+
 # Controleer met een 'case'-instructie of de positionele parameters
 # overeenkomen met een van de opties die het script begrijpt.
 case "${1}" in
- -a)
- 
-  ;;
-  )
- 
-  ;;
+  -a | --add)
+    if [ "$#" -lt 2 ]; then
+    echo "Gebruik: $0 -a <naam>" >&2
+    exit 1
+    fi
+    add_sql_entry "${2}"
+    ;;
+
+  -s | --short)
+    if [ "$#" -lt 2 ]; then
+      echo "Gebruik: $0 -s <naam>" >&2
+      exit 1
+    fi
+    short_lookup "${2}"
+    ;;
+
+  -g | --gen)
+    if [ "$#" -lt 2 ]; then
+      echo "Gebruik: $0 -g <aantal>" >&2
+      exit 1
+    fi
+    generate_entries "${2}"
+    ;;
+
+  -r | --range)
+    if [ "$#" -lt 2 ]; then
+      echo "Gebruik: $0 -r <letter>" >&2
+      exit 1
+    fi
+    range_lookup "${2}"
+    ;;
+      
+  *)
+    fancy_lookup "${1}"
+    ;;
 esac
 
 # Einde script
