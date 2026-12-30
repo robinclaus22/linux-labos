@@ -13,7 +13,7 @@ set -euo pipefail
 readonly db_ip=192.168.76.33
 # Database normal user & pass
 readonly db_user=exam_user
-readonly db_password='...'
+readonly db_password='R3@dD@t@b@s3'
 # Database and table name
 readonly db_name=examlist
 readonly db_table=examlist_tbl
@@ -160,14 +160,14 @@ function range_lookup() {
 # # Main - Voer de opeenvolgende taken uit
 #------------------------------------------------------------------------------
 
-# Installeer de packages die nodig zijn voor dit script.
-check_package cowsay figlet
-
 # Ga na of er argumenten zijn of niet; zoniet onderbreek je het script.
 if [ "$#" -lt 1 ]; then
   echo "Script wordt gestopt - er wordt minstens één parameter verwacht."
   exit 1
 fi
+
+# Installeer de packages die nodig zijn voor dit script.
+check_package cowsay figlet default-mysql-client
 
 if [ ! -f "${namesfile}" ]; then
   wget -q -O "${namesfile}" "http://157.193.215.171/voornamen.list"
