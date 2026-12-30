@@ -7,8 +7,10 @@
 
 # Stop het script bij een onbestaande variabele
 
+set -euo pipefail
+
 ### Algemene variabelen worden eerst gedefinieerd
-readonly db_IP=
+readonly db_ip=192.168.76.33
 # Database root password
 readonly db_root_password='...'
 # Database normal user & pass
@@ -61,7 +63,6 @@ check_package() {
   done
 }
 
-
 # De functie neemt een naam als input ($1), en voegt deze toe aan de SQL tabel.
 # De naam wordt steeds omgezet in lower-case, en dan 'capitalized', gezien het een voornaam is.
 function add_sql_entry {
@@ -69,7 +70,7 @@ function add_sql_entry {
   local lower_name="${raw_name,,}"
   local formatted_name="${lower_name^}"
 
-  mysql --skip-ssl --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}"\
+  mysql --skip-ssl --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}" \
     --execute="INSERT INTO ${db_table} (name) VALUES ('${formatted_name}');"
 
   echo "Added ${formatted_name}"
@@ -86,7 +87,8 @@ function fancy_lookup {
   local found_name
 
   # De SQL string levert je wat je zoekt, maar gebruik het resultaat om je functie uit te werken.
-  found_name=$(mysql --skip-ssl --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}" \
+  found_name=$(mysql --skip-ssl --batch --skip-column-names \
+    --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}" \
     --execute="SELECT name FROM ${db_table} WHERE LOWER(name) = LOWER('${Name}') LIMIT 1;") 
 
   if [ -n "${found_name}" ]; then
@@ -107,7 +109,7 @@ function short_lookup {
   local Name="${1}"
   local found_name
 
-  found_name=$(mysql --skip-ssl --batch --skip-column-names \ 
+  found_name=$(mysql --skip-ssl --batch --skip-column-names \
     --host="${db_ip}" --user="${db_user}" --password="${db_password}" "${db_name}" \
     --execute="SELECT name FROM ${db_table} WHERE LOWER(name) = LOWER('${Name}') LIMIT 1;") 
 
@@ -125,9 +127,7 @@ function generate_entries {
   local tempfile
 
   tempfile=$(mktemp)
-  shuf -n "${number}" "${namesfile}" > "${tempfile}"
-
-  ... maak een subset in een tijdelijk bestand  > "${tempfile}"
+  shuf -n "${Number}" "${namesfile}" > "${tempfile}"
 
   local Name=""
   while IFS= read -r Name ; do
@@ -151,7 +151,7 @@ function range_lookup() {
     if [ -z "${name}" ]; then
       continue
     fi
-    if [ "${name^^}" == "${upper_letter}"* ]; then
+    if [[ "${name^^}" == "${upper_letter}"* ]]; then
       echo "Looking up ${name}"
       short_lookup "${name}"
     fi
@@ -163,7 +163,7 @@ function range_lookup() {
 #------------------------------------------------------------------------------
 
 # Installeer de packages die nodig zijn voor dit script.
-check_package ... 
+check_package cowsay figlet
 
 # Ga na of er argumenten zijn of niet; zoniet onderbreek je het script.
 if [ "$#" -lt 1 ]; then
@@ -172,7 +172,7 @@ if [ "$#" -lt 1 ]; then
 fi
 
 if [ ! -f "${namesfile}" ]; then
-  wget -q -0 "${namesfile}" "http://157.193.215.171/voornamen.list"
+  wget -q -O "${namesfile}" "http://157.193.215.171/voornamen.list"
 fi
 
 # Controleer met een 'case'-instructie of de positionele parameters
@@ -180,8 +180,8 @@ fi
 case "${1}" in
   -a | --add)
     if [ "$#" -lt 2 ]; then
-    echo "Gebruik: $0 -a <naam>" >&2
-    exit 1
+      echo "Gebruik: $0 -a <naam>" >&2
+      exit 1
     fi
     add_sql_entry "${2}"
     ;;
@@ -209,7 +209,7 @@ case "${1}" in
     fi
     range_lookup "${2}"
     ;;
-      
+
   *)
     fancy_lookup "${1}"
     ;;
